@@ -35,12 +35,14 @@ jobs:
           JSON
           npx cap add android
           npx cap sync android
-          for p in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
-            d=${p%%:*}; s=${p##*:}
-            convert icon-512.png -resize ${s}x${s} android/app/src/main/res/mipmap-$d/ic_launcher.png
-            cp android/app/src/main/res/mipmap-$d/ic_launcher.png android/app/src/main/res/mipmap-$d/ic_launcher_round.png
-            cp android/app/src/main/res/mipmap-$d/ic_launcher.png android/app/src/main/res/mipmap-$d/ic_launcher_foreground.png
-          done
+          pip install pillow
+          python3 - <<'PY'
+          from PIL import Image
+          for d,s in dict(mdpi=48,hdpi=72,xhdpi=96,xxhdpi=144,xxxhdpi=192).items():
+              im=Image.open('icon-512.png').convert('RGBA').resize((s,s))
+              for n in ('ic_launcher','ic_launcher_round','ic_launcher_foreground'):
+                  im.save(f'android/app/src/main/res/mipmap-{d}/{n}.png')
+          PY
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
       - name: Build
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
