@@ -23,7 +23,8 @@ header{padding:calc(16px + env(safe-area-inset-top)) 18px 6px;display:flex;justi
 .brand{font-size:26px;font-weight:900;letter-spacing:-.5px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .ver{font-size:12px;font-weight:700;padding:5px 12px;border-radius:99px;background:var(--card2);border:1px solid var(--line);color:var(--mut)}
 .quote{margin:8px 16px 4px;padding:14px 16px;border-radius:18px;background:linear-gradient(135deg,rgba(124,92,255,.22),rgba(34,211,238,.12));border:1px solid rgba(124,92,255,.35);display:flex;gap:10px;align-items:center;min-height:62px;overflow:hidden}
-.quote .ic{font-size:22px;flex:0 0 auto}
+.quote .ic{font-size:40px;flex:0 0 auto;line-height:1;font-family:Georgia,serif;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;align-self:flex-start}
+.qa{font-size:12px;color:var(--a2);font-weight:700;margin-top:2px;transition:opacity .45s}.qa::before{content:"— "}
 .quote p{font-weight:700;font-size:15px;line-height:1.6;transition:opacity .45s,transform .45s}
 .quote p.out{opacity:0;transform:translateY(8px)}
 main{padding:4px 16px;max-width:620px;margin:0 auto}
@@ -120,19 +121,38 @@ input.rng::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;b
 </head>
 <body>
 <header><div><div class="hi" id="hi"></div><div class="brand">روتيني</div></div><span class="ver" id="ver"></span></header>
-<div class="quote"><span class="ic">⚡</span><p id="q"></p></div>
+<div class="quote"><span class="ic">❝</span><div class="grow"><p id="q"></p><div class="qa" id="qa"></div></div></div>
 <main id="main"></main>
 <nav id="nav"></nav>
 <div class="toast" id="toast"></div>
 <button class="sos" id="sos" aria-label="طوارئ">🚨 طوارئ</button>
 <script>
 "use strict";
-const VERSION="v6";
+const VERSION="v7";
 const MEALS=[["b","فطار","🍳"],["l","غدا","🍛"],["d","عشا","🥗"],["s","سناك","🍎"]];
 const SHORT=["أحد","اتنين","تلات","أربع","خميس","جمعة","سبت"];
 const DAYS=["الأحد","الاتنين","التلات","الأربع","الخميس","الجمعة","السبت"];
 const QUICK_EX=["ضغط","سكوات","بلانك","دمبل بايسبس","دمبل كتف","دمبل ضهر","عقلة","جري","مشي","تمارين ضهر"];
-const QUOTES=["كل يوم بتلتزم فيه بيبني نسخة أقوى منك 💪","مش لازم تبقى مثالي، لازم تبقى مكمّل","اللي بتعمله النهاردة هو اللي هتشوفه في المراية بعد ٣ شهور","خطوة صغيرة كل يوم أحسن من قفزة مرة في الشهر","الحماس بيبدأ، بس الالتزام هو اللي بيوصّل","إنت مش بتبطّل عادة، إنت بتكسب نفسك","وقعت امبارح؟ عادي، النهاردة صفحة جديدة","الفلوس اللي بتحافظ عليها النهاردة هي راحتك بكرة","مش محتاج تحفيز، محتاج نظام… وإنت عندك النظام","كل تمرين بتخلّصه رصيد في بنك صحتك","الانضباط إنك تختار اللي عايزه أكتر، مش اللي عايزه دلوقتي","ابدأ بالأسهل، والباقي هييجي ورا بعضه","إنت أقرب للهدف من امبارح","الجسم بيتعب، بس العقل هو اللي بيقرر يكمّل","مفيش يوم ضايع طول ما إنت بتسجّل وبتتعلم"];
+const QUOTES=[
+["العقبة في طريق الفعل تدفعه للأمام؛ ما يقف في الطريق يصبح هو الطريق","ماركوس أوريليوس"],
+["لا تضيّع وقتك في الجدال عمّا يجب أن يكون عليه الإنسان الصالح… كُنه","ماركوس أوريليوس"],
+["القليل جدًا يكفي لصنع حياة سعيدة","ماركوس أوريليوس"],
+["ليست الحياة قصيرة، لكننا نهدر الكثير منها","سينيكا"],
+["نحن نتألم في الخيال أكثر مما نتألم في الواقع","سينيكا"],
+["بينما ننتظر الحياة… تمضي الحياة","سينيكا"],
+["الصعاب تقوّي العقل كما يقوّي العمل الجسد","سينيكا"],
+["لا أحد حر ما لم يكن سيّد نفسه","إبكتيتوس"],
+["قل لنفسك أولًا ماذا تريد أن تكون، ثم افعل ما يجب عليك فعله","إبكتيتوس"],
+["نصير عادلين بفعل العدل، ومعتدلين بفعل الاعتدال، وشجعانًا بفعل الشجاعة","أرسطو"],
+["أول وأفضل انتصار هو أن تنتصر على نفسك","أفلاطون"],
+["الحياة التي لا تُفحص لا تستحق أن تُعاش","سقراط"],
+["رحلة الألف ميل تبدأ بخطوة واحدة","لاو تسو"],
+["من يغلب الآخرين قوي، ومن يغلب نفسه أقوى","لاو تسو"],
+["طبع الإنسان قدَره","هيراقليطس"],
+["لا أحد ينزل النهر نفسه مرتين","هيراقليطس"],
+["من يملك «لماذا» يعيش من أجلها، يستطيع أن يتحمّل أي «كيف»","نيتشه"],
+["على قدر أهل العزم تأتي العزائم، وتأتي على قدر الكرام المكارم","المتنبي"],
+["إذا غامرتَ في شرفٍ مَرومِ، فلا تقنعْ بما دون النجوم","المتنبي"]];
 const TIPS=["💧 اشرب كوباية مية ساقعة دلوقتي حالًا","🚶 قوم اتمشى ٥ دقايق أو غيّر المكان اللي إنت فيه","💪 اعمل ١٠ ضغط أو ٢٠ سكوات… شغّل جسمك يهدّي عقلك","🌊 الرغبة زي الموجة: بتعلى وبتنزل لوحدها في ١٠–١٥ دقيقة","📞 كلّم حد بتحبه أو ابعتله رسالة","🚿 اغسل وشك بمية وخد نفس عميق","✍️ اكتب إنت ليه عايز تبطّل… واقراها بصوت عالي","🤔 افتكر إحساسك بعد ما بتقع… هل يستاهل؟","🍬 امضغ لبانة أو كُل حاجة خفيفة صحية","🚪 ابعد عن المكان أو الحاجة اللي بتفكّرك بالعادة","⏳ مش «لأ» للأبد… «لأ» لمدة ١٠ دقايق بس","🔥 بص على سلسلتك… هتضيّعها عشان دقيقة؟","🎧 شغّل حاجة بتحبها واسمعها للآخر","🧹 اعمل مهمة صغيرة: رتّب مكتبك أو اغسل كوباية"];
 const ICONS={today:"M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",food:"M7 2v20M4 2v6a3 3 0 0 0 6 0V2M18 22V2c-2.5 1.5-4 4.5-4 8h4",gym:"M6 6v12M3 9v6M18 6v12M21 9v6M6 12h12",money:"M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l12-4v4M16 14h2",prog:"M4 20V11M10 20V5M16 20v-6M2 20h20"};
 const TABS=[["today","النهاردة"],["food","الأكل"],["gym","التمارين"],["money","الرصيد"],["prog","تقدمي"]];
@@ -432,8 +452,9 @@ function render(){
  $("nav").replaceChildren(...TABS.map(([k,n])=>h("button",{class:tab===k?"on":"",onclick:()=>go(k)},sv("svg",{viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round"},sv("path",{d:ICONS[k]})),n)));
  $("main").replaceChildren(...({today:viewToday,food:viewFood,gym:viewGym,money:viewMoney,prog:viewProg}[tab]||viewToday)());renderModal()}
 let qi=Math.floor(Math.random()*QUOTES.length);
-function showQuote(){const p=$("q"),st=streak(),pool=st>=3?[...QUOTES,`🔥 ${AR(st)} يوم ورا بعض! ما تقطعش السلسلة`]:QUOTES;p.classList.add("out");setTimeout(()=>{qi=(qi+1)%pool.length;p.textContent=pool[qi];p.classList.remove("out")},450)}
-S=norm(load());render();$("sos").onclick=openSOS;$("q").textContent=QUOTES[qi];setInterval(showQuote,7000);
+function setQ(q){$("q").textContent=q[0];$("qa").textContent=q[1]}
+function showQuote(){const p=$("q"),a=$("qa");p.classList.add("out");a.style.opacity=0;setTimeout(()=>{qi=(qi+1)%QUOTES.length;setQ(QUOTES[qi]);p.classList.remove("out");a.style.opacity=1},450)}
+S=norm(load());render();$("sos").onclick=openSOS;setQ(QUOTES[qi]);setInterval(showQuote,9000);
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if("serviceWorker"in navigator){addEventListener("load",()=>{navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{r.update();setInterval(()=>r.update(),36e5)}).catch(()=>{});let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had)location.reload();had=true})})}
 </script>
