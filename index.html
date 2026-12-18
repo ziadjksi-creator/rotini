@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>روتيني</title>
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1d2b2a;--mut:#6b7a78;--ok:#1f9d6b;--no:#d6453d;--acc:#0f766e;--line:#e3e0d8}
+@media(prefers-color-scheme:dark){:root{--bg:#121a19;--card:#1b2625;--ink:#e8f0ee;--mut:#8fa3a0;--ok:#3ccf91;--no:#ff7a70;--acc:#2dd4bf;--line:#2c3a38}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;padding:0 0 84px;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;justify-content:space-between;align-items:center;padding:calc(14px + env(safe-area-inset-top)) 16px 8px}
+h1{font-size:22px;margin:0}
+.ver{font-size:12px;color:var(--mut);background:var(--card);border:1px solid var(--line);border-radius:99px;padding:3px 10px}
+main{padding:0 14px;max-width:560px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
+.card h2{font-size:16px;margin:0 0 10px}
+.row{display:flex;gap:8px;align-items:center}
+.sp{justify-content:space-between}
+.mut{color:var(--mut);font-size:13px}
+button{font:inherit;border:0;border-radius:12px;padding:10px 14px;background:var(--acc);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.ok{background:var(--ok)} button.no{background:var(--no)}
+button.sm{padding:6px 10px;font-size:13px}
+input,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;width:100%}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:transparent;color:var(--mut);border-radius:0;padding:12px 4px;font-size:13px}
+nav button.on{color:var(--acc);font-weight:700}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border:0}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+.chip{flex:0 0 auto;background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:6px 12px;border-radius:99px}
+.chip.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.big{font-size:34px;font-weight:800}
+.pos{color:var(--ok)} .neg{color:var(--no)}
+.state-ok{background:var(--ok)!important}.state-no{background:var(--no)!important}
+.pair button{min-width:44px}
+.pair button.off{background:transparent;color:var(--mut);border:1px solid var(--line)}
+svg{width:100%;height:auto;display:block}
+.ai{white-space:pre-wrap;line-height:1.7;font-size:15px}
+.stat{flex:1;text-align:center;background:var(--bg);border-radius:12px;padding:10px}
+.stat b{display:block;font-size:20px}
+</style>
+<header><h1>روتيني</h1><span class="ver" id="ver"></span></header>
+<main id="main"></main>
+<nav id="nav"></nav>
+<script>
+"use strict";
+const VERSION="v2";
+const MEALS=[["b","فطار"],["l","غدا"],["d","عشا"],["s","سناك"]];
+const DAYS=["الأحد","الاتنين","التلات","الأربع","الخميس","الجمعة","السبت"];
+const TABS=[["today","النهاردة"],["food","الأكل"],["money","الرصيد"],["prog","تقدمي"]];
+const AR=s=>String(s).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]);
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const todayKey=()=>ymd(new Date());
+let S={meals:{},habits:[],log:{},txs:[],payday:"",v:1};
+let tab="today",planDay=new Date().getDay(),ready=false,docRef=null,saveT=null,aiText="",aiBusy=false;
+const $=id=>document.getElementById(id);
+function h(tag,a,...kids){const e=document.createElement(tag);for(const k in(a||{})){const v=a[k];if(k==="class")e.className=v;else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v===true?"":v)}for(const c of kids.flat())if(c!=null)e.append(c.nodeType?c:document.createTextNode(c));return e}
+function svg(tag,a,...kids){const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const k in a)e.setAttribute(k,a[k]);kids.forEach(c=>e.append(c));return e}
+// ---------- storage ----------
+function localSave(){try{localStorage.setItem("rotini",JSON.stringify(S))}catch(e){}}
+function localLoad(){try{const t=localStorage.getItem("rotini");return t?JSON.parse(t):null}catch(e){return null}}
+function save(){localSave()}
+function norm(o){return Object.assign({meals:{},habits:[],log:{},txs:[],payday:"",v:1},o||{})}
+async function initDb(){ready=true;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}
+// ---------- logic ----------
+function dayLog(k){return S.log[k]||(S.log[k]={m:{},h:{}})}
+function plannedToday(date){const p=S.meals[date.getDay()]||{};return MEALS.filter(([k])=>(p[k]||"").trim())}
+function itemsFor(date){return [...plannedToday(date).map(([k,n])=>({t:"m",k,n,txt:S.meals[date.getDay()][k]})),...S.habits.map(x=>({t:"h",k:x.id,n:x.name}))]}
+function scoreFor(date){const k=ymd(date),L=S.log[k];if(!L)return null;let ok=0,all=0;for(const v of Object.values(L.m||{})){all++;if(v)ok++}for(const v of Object.values(L.h||{})){all++;if(v)ok++}return all?{ok,all,pct:Math.round(ok/all*100)}:null}
+function streak(){let s=0;const d=new Date();for(let i=0;i<400;i++){const sc=scoreFor(d);if(i===0&&!sc){d.setDate(d.getDate()-1);continue}if(sc&&sc.pct>=70)s++;else break;d.setDate(d.getDate()-1)}return s}
+const balance=()=>S.txs.reduce((a,t)=>a+t.amt,0);
+const fmt=n=>AR(Math.round(n*100)/100);
+// ---------- views ----------
+function ring(pct,label){const r=52,c=2*Math.PI*r;return svg("svg",{viewBox:"0 0 140 140",width:"140",style:"max-width:140px;margin:auto"},
+ svg("circle",{cx:70,cy:70,r,fill:"none",stroke:"var(--line)","stroke-width":12}),
+ svg("circle",{cx:70,cy:70,r,fill:"none",stroke:pct>=70?"var(--ok)":pct>=40?"var(--acc)":"var(--no)","stroke-width":12,"stroke-linecap":"round","stroke-dasharray":c,"stroke-dashoffset":c*(1-pct/100),transform:"rotate(-90 70 70)"}),
+ Object.assign(svg("text",{x:70,y:76,"text-anchor":"middle","font-size":26,"font-weight":800,fill:"var(--ink)"}),{textContent:AR(pct)+"٪"}),
+ Object.assign(svg("text",{x:70,y:98,"text-anchor":"middle","font-size":11,fill:"var(--mut)"}),{textContent:label}))}
+function curve(points,{h:H=140,color="var(--acc)",unit=""}={}){
+  const W=320;if(points.length<2)return h("div",{class:"mut"},"محتاج يومين على الأقل عشان يرسم المنحنى.");
+  const ys=points.map(p=>p.y),mn=Math.min(...ys,0),mx=Math.max(...ys,1),rg=(mx-mn)||1,px=i=>10+i*(W-20)/(points.length-1),py=y=>H-14-(y-mn)/rg*(H-30);
+  const d=points.map((p,i)=>(i?"L":"M")+px(i).toFixed(1)+" "+py(p.y).toFixed(1)).join(" ");
+  const area=d+` L${px(points.length-1)} ${H-14} L${px(0)} ${H-14} Z`;
+  const last=points[points.length-1];
+  return svg("svg",{viewBox:`0 0 ${W} ${H}`},svg("path",{d:area,fill:color,opacity:.12}),svg("path",{d,fill:"none",stroke:color,"stroke-width":2.5,"stroke-linejoin":"round"}),
+   svg("circle",{cx:px(points.length-1),cy:py(last.y),r:4,fill:color}),
+   Object.assign(svg("text",{x:px(points.length-1),y:py(last.y)-8,"text-anchor":"end","font-size":11,fill:"var(--ink)"}),{textContent:AR(Math.round(last.y))+unit}),
+   Object.assign(svg("text",{x:10,y:H-1,"font-size":10,fill:"var(--mut)"}),{textContent:points[0].x}),
+   Object.assign(svg("text",{x:W-10,y:H-1,"text-anchor":"end","font-size":10,fill:"var(--mut)"}),{textContent:last.x}))}
+function yesno(cur,onSet){return h("div",{class:"row pair"},
+  h("button",{class:"sm "+(cur===true?"ok":"off"),onclick:()=>onSet(cur===true?undefined:true),"aria-label":"تمام"},"✓ تمام"),
+  h("button",{class:"sm "+(cur===false?"no":"off"),onclick:()=>onSet(cur===false?undefined:false),"aria-label":"لا"},"✗ لا"))}
+function setCheck(kind,k,v){const L=dayLog(todayKey());const o=kind==="m"?L.m:L.h;if(v===undefined)delete o[k];else o[k]=v;save();render()}
+function viewToday(){
+  const now=new Date(),items=itemsFor(now),L=dayLog(todayKey()),sc=scoreFor(now)||{ok:0,all:0,pct:0};
+  const total=items.length,done=sc.all;const pct=total?Math.round(sc.ok/total*100):0;
+  const out=[h("div",{class:"card"},h("div",{class:"row sp"},
+    ring(pct,total?`${AR(sc.ok)} من ${AR(total)}`:"ضيف حاجة"),
+    h("div",{style:"flex:1;padding-inline-start:14px"},h("div",{class:"mut"},DAYS[now.getDay()]+" "+AR(ymd(now))),h("div",{class:"big"},"🔥 "+AR(streak())),h("div",{class:"mut"},"يوم ورا بعض (٧٠٪ فأكتر)"))))];
+  const list=h("div",{class:"card"},h("h2",{},"أكلي النهاردة"));
+  const meals=items.filter(i=>i.t==="m");
+  if(!meals.length)list.append(h("div",{class:"mut"},"مفيش أكل متخطط ليوم النهاردة. روح تبويب «الأكل» وحط خطتك."));
+  meals.forEach(i=>list.append(h("div",{class:"item"},h("div",{},h("b",{},i.n),h("div",{class:"mut"},i.txt)),yesno(L.m[i.k],v=>setCheck("m",i.k,v)))));
+  out.push(list);
+  const hc=h("div",{class:"card"},h("h2",{},"عادات بابطلها / بلتزم بيها"));
+  S.habits.forEach(x=>hc.append(h("div",{class:"item"},h("span",{},x.name),h("div",{class:"row"},yesno(L.h[x.id],v=>setCheck("h",x.id,v)),h("button",{class:"ghost sm","aria-label":"مسح",onclick:()=>{if(S.habits.length){S.habits=S.habits.filter(y=>y.id!==x.id);save();render()}}},"🗑")))));
+  const inp=h("input",{placeholder:"مثال: بطّلت سكر / مفيش مشروبات غازية",id:"newhabit"});
+  hc.append(h("div",{class:"row",style:"margin-top:8px"},inp,h("button",{onclick:()=>{const v=inp.value.trim();if(!v)return;S.habits.push({id:"h"+Date.now(),name:v});save();render()}},"+")));
+  out.push(hc);
+  const sm=h("div",{class:"card"},h("h2",{},"💡 المساعد الذكي"),
+   h("div",{class:"ai"},aiText||"اضغط وهراجعلك أسبوعك: الأكل والعادات والفلوس."),
+   h("div",{style:"margin-top:8px"},h("button",{disabled:aiBusy,onclick:askAI},aiBusy?"بفكر…":"راجع أسبوعي")));
+  out.push(sm);return out}
+function viewFood(){
+  const chips=h("div",{class:"chips"},DAYS.map((n,i)=>h("button",{class:"chip"+(i===planDay?" on":""),onclick:()=>{planDay=i;render()}},n)));
+  const card=h("div",{class:"card"},h("h2",{},"خطة "+DAYS[planDay]));
+  const p=S.meals[planDay]||(S.meals[planDay]={});
+  MEALS.forEach(([k,n])=>card.append(h("div",{style:"margin-bottom:10px"},h("div",{class:"mut"},n),h("input",{value:p[k]||"",placeholder:"هاكل إيه؟",oninput:e=>{p[k]=e.target.value;save()}}))));
+  const cp=h("button",{class:"ghost",onclick:()=>{const src=S.meals[planDay]||{};for(let i=0;i<7;i++)if(i!==planDay)S.meals[i]=Object.assign({},src);save();render()}},"انسخ لكل الأيام");
+  return [h("div",{class:"card"},chips),card,h("div",{class:"row"},cp)]}
+function viewMoney(){
+  const b=balance(),out=[];
+  let allow="";if(S.payday){const days=Math.max(1,Math.ceil((new Date(S.payday+"T00:00:00")-new Date())/864e5));allow=`المتاح في اليوم: ${fmt(b/days)} (باقي ${AR(days)} يوم)`}
+  out.push(h("div",{class:"card"},h("div",{class:"mut"},"رصيدي دلوقتي"),h("div",{class:"big "+(b<0?"neg":"pos")},fmt(b)),h("div",{class:"mut"},allow)));
+  const amt=h("input",{type:"number",inputmode:"decimal",placeholder:"المبلغ"}),note=h("input",{placeholder:"ملاحظة (اختياري)"});
+  const add=sign=>()=>{const a=parseFloat(amt.value);if(!(a>0))return;S.txs.push({id:"t"+Date.now(),amt:sign*a,note:note.value.trim(),ts:Date.now()});save();render()};
+  out.push(h("div",{class:"card"},h("h2",{},"تسجيل"),amt,h("div",{style:"height:8px"}),note,h("div",{class:"row",style:"margin-top:10px"},h("button",{class:"ok",style:"flex:1",onclick:add(1)},"＋ أضفت"),h("button",{class:"no",style:"flex:1",onclick:add(-1)},"－ صرفت"))));
+  const pd=h("input",{type:"date",value:S.payday,onchange:e=>{S.payday=e.target.value;save();render()}});
+  out.push(h("div",{class:"card"},h("h2",{},"تاريخ الراتب الجاي"),pd,h("div",{class:"mut",style:"margin-top:6px"},"عشان أحسبلك تصرف كام في اليوم.")));
+  let run=0;const pts=S.txs.slice().sort((a,b)=>a.ts-b.ts).map(t=>{run+=t.amt;const d=new Date(t.ts);return{x:AR(pad(d.getDate())+"/"+pad(d.getMonth()+1)),y:run}});
+  out.push(h("div",{class:"card"},h("h2",{},"منحنى الرصيد"),curve(pts)));
+  const hist=h("div",{class:"card"},h("h2",{},"آخر الحركات"));
+  if(!S.txs.length)hist.append(h("div",{class:"mut"},"لسه مفيش حركات."));
+  S.txs.slice().sort((a,b)=>b.ts-a.ts).slice(0,30).forEach(t=>{const d=new Date(t.ts);hist.append(h("div",{class:"item"},h("div",{},h("b",{class:t.amt<0?"neg":"pos"},(t.amt<0?"−":"+")+fmt(Math.abs(t.amt))),h("div",{class:"mut"},(t.note||"")+" "+AR(pad(d.getDate())+"/"+pad(d.getMonth()+1)))),h("button",{class:"ghost sm","aria-label":"مسح",onclick:()=>{S.txs=S.txs.filter(x=>x.id!==t.id);save();render()}},"🗑")))});
+  out.push(hist);return out}
+function lastDays(n){const a=[];for(let i=n-1;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);a.push(d)}return a}
+function viewProg(){
+  const days=lastDays(30),pts=days.map(d=>({d,s:scoreFor(d)})).filter(p=>p.s).map(p=>({x:AR(pad(p.d.getDate())+"/"+pad(p.d.getMonth()+1)),y:p.s.pct}));
+  const w=lastDays(7).map(scoreFor).filter(Boolean),avg=w.length?Math.round(w.reduce((a,s)=>a+s.pct,0)/w.length):0;
+  const best=pts.length?Math.max(...pts.map(p=>p.y)):0;
+  return [h("div",{class:"card"},h("h2",{},"منحنى التزامي (٣٠ يوم)"),curve(pts,{unit:"٪"})),
+   h("div",{class:"row"},h("div",{class:"stat"},h("b",{},AR(avg)+"٪"),"متوسط ٧ أيام"),h("div",{class:"stat"},h("b",{},AR(streak())),"أيام ورا بعض"),h("div",{class:"stat"},h("b",{},AR(best)+"٪"),"أحسن يوم")),
+   h("div",{class:"card",style:"margin-top:10px"},h("h2",{},"آخر ١٤ يوم"),h("div",{class:"row",style:"flex-wrap:wrap"},lastDays(14).map(d=>{const s=scoreFor(d);return h("div",{title:ymd(d),style:`width:26px;height:26px;border-radius:7px;background:${!s?"var(--line)":s.pct>=70?"var(--ok)":s.pct>=40?"var(--acc)":"var(--no)"}`})})))]}
+// ---------- AI ----------
+async function askAI(){
+  aiBusy=true;aiText="";render();
+  const days=lastDays(7),fails={},tot={};let logged=0,sum=0;
+  days.forEach(d=>{const k=ymd(d),L=S.log[k];if(!L)return;const sc=scoreFor(d);if(sc){logged++;sum+=sc.pct}
+    const p=S.meals[d.getDay()]||{};
+    for(const[m,v]of Object.entries(L.m||{})){const n=(MEALS.find(x=>x[0]===m)||[0,m])[1];tot[n]=(tot[n]||0)+1;if(!v)fails[n]=(fails[n]||0)+1}
+    for(const[hid,v]of Object.entries(L.h||{})){const n=(S.habits.find(x=>x.id===hid)||{name:"عادة"}).name;tot[n]=(tot[n]||0)+1;if(!v)fails[n]=(fails[n]||0)+1}});
+  const L=[];
+  if(!logged)L.push("لسه مسجلتش حاجة الأسبوع ده. ابدأ بتشيك النهاردة وبعد يومين هيبقى عندي كلام مفيد.");
+  else{
+    const avg=Math.round(sum/logged);L.push(`متوسطك آخر ٧ أيام: ${AR(avg)}٪ على ${AR(logged)} يوم مسجل.`);
+    const worst=Object.entries(fails).sort((a,b)=>b[1]-a[1])[0];
+    if(worst)L.push(`أكتر حاجة بتقع فيها: «${worst[0]}» (${AR(worst[1])} من ${AR(tot[worst[0]])}). خليها أول حاجة تركز عليها بكرة، وقلّل البدائل اللي قدامك وقتها.`);
+    else L.push("ولا وقعة الأسبوع ده، كمّل.");
+    if(avg<60)L.push("النسبة واطية: قلّل الخطة لحاجتين تلتزم بيهم بدل ما تحمّل نفسك بكتير.");
+    else if(avg>=85)L.push("الالتزام عالي، ممكن تزوّد عادة جديدة واحدة بس.")}
+  const spent=S.txs.filter(t=>t.amt<0&&Date.now()-t.ts<7*864e5).reduce((a,t)=>a-t.amt,0),b=balance();
+  if(S.txs.length){L.push(`صرفت ${fmt(spent)} آخر ٧ أيام، ومعاك ${fmt(b)}.`);
+    if(S.payday){const dl=Math.max(1,Math.ceil((new Date(S.payday+"T00:00:00")-new Date())/864e5)),al=b/dl,perDay=spent/7;
+      L.push(perDay>al?`بتصرف ${fmt(perDay)} في اليوم والمتاح ${fmt(al)}. لازم تقلل لحد الراتب.`:`ماشي كويس: بتصرف ${fmt(perDay)} في اليوم والمتاح ${fmt(al)}.`)}
+    else L.push("حط تاريخ الراتب الجاي في تبويب الرصيد وأحسبلك المتاح في اليوم.")}
+  aiText=L.join("\n\n");aiBusy=false;render()}
+// ---------- shell ----------
+function render(){
+  $("ver").textContent="الإصدار "+AR(VERSION.slice(1));
+  const nav=$("nav");nav.replaceChildren(...TABS.map(([k,n])=>h("button",{class:tab===k?"on":"",onclick:()=>{tab=k;render()}},n)));
+  const v={today:viewToday,food:viewFood,money:viewMoney,prog:viewProg}[tab]();
+  const ae=document.activeElement;if(ae&&ae.closest&&ae.closest("main")&&ae.tagName==="INPUT"&&tab!=="food"&&false)return;
+  $("main").replaceChildren(...v);
+  try{window.claude?.hot?.snapshot(()=>({tab,planDay}))}catch(e){}}
+try{const d=window.claude?.hot?.data;if(d){tab=d.tab||tab;planDay=d.planDay??planDay}}catch(e){}
+S=norm(localLoad());render();initDb();
+if("serviceWorker"in navigator){addEventListener("load",()=>{navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{r.update();setInterval(()=>r.update(),36e5)}).catch(()=>{});let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had)location.reload();had=true})})}
+</script>
+</body>
+</html>
