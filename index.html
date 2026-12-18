@@ -124,6 +124,12 @@ input.rng::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;b
 .cup.on{filter:none;opacity:1;background:rgba(34,211,238,.15);border-color:rgba(34,211,238,.5)}
 .ta{font:600 13px Cairo,sans-serif;color:var(--ink);background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:14px;padding:10px;width:100%;min-height:80px;margin-top:4px}
 .yr{overflow-x:auto;direction:ltr;padding-bottom:6px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.cd{background:linear-gradient(135deg,rgba(124,92,255,.14),rgba(34,211,238,.06));border:1px solid rgba(124,92,255,.25);border-radius:18px;padding:12px 14px;margin-top:10px}
+.cdt{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 4px;text-align:center;direction:rtl}
+.cdt div{background:rgba(0,0,0,.25);border-radius:12px;padding:6px 2px}
+.cdt b{display:block;font-size:24px;font-weight:900;font-variant-numeric:tabular-nums;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cdt span{font-size:10px;color:var(--mut)}
+.cdone{text-align:center;font-size:22px;font-weight:900;padding:10px}
 .pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--card2);color:var(--mut)}
 </style>
 </head>
@@ -136,7 +142,7 @@ input.rng::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;b
 <button class="sos" id="sos" aria-label="طوارئ">🚨 طوارئ</button>
 <script>
 "use strict";
-const VERSION="v13";
+const VERSION="v14";
 const MEALS=[["b","فطار","🍳"],["l","غدا","🍛"],["d","عشا","🥗"],["s","سناك","🍎"]];
 const SHORT=["أحد","اتنين","تلات","أربع","خميس","جمعة","سبت"];
 const DAYS=["الأحد","الاتنين","التلات","الأربع","الخميس","الجمعة","السبت"];
@@ -181,7 +187,7 @@ const txt=(x,y,t,a={})=>{const e=sv("text",Object.assign({x,y,fill:"#8b93b0","fo
 function grad(id,c1,c2,vert){return sv("linearGradient",{id,x1:0,y1:0,x2:vert?0:1,y2:vert?1:0},sv("stop",{offset:"0%","stop-color":c1}),sv("stop",{offset:"100%","stop-color":c2}))}
 
 // ---------- storage ----------
-function norm(o){o=Object.assign({meals:{},habits:[],log:{},txs:[],payday:"",workouts:{},weeks:[],weekStart:"",urges:[],water:{},waterGoal:8,weights:[],remindTime:"22:00",gymTime:"18:00",v:1},o||{});for(const k in o.log){o.log[k]=Object.assign({m:{},h:{},w:{},n:{}},o.log[k])}return o}
+function norm(o){o=Object.assign({meals:{},habits:[],log:{},txs:[],payday:"",workouts:{},weeks:[],weekStart:"",urges:[],water:{},waterGoal:8,weights:[],remindTime:"22:00",gymTime:"18:00",countdowns:[],v:1},o||{});for(const k in o.log){o.log[k]=Object.assign({m:{},h:{},w:{},n:{}},o.log[k])}return o}
 function load(){try{const t=localStorage.getItem("rotini");return t?JSON.parse(t):null}catch(e){return null}}
 function save(){try{localStorage.setItem("rotini",JSON.stringify(S))}catch(e){}}
 function toast(t){const e=$("toast");e.textContent=t;e.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("show"),1800)}
@@ -245,6 +251,7 @@ function viewToday(){
  const out=[h("div",{class:"card"},h("div",{class:"hero"},ring(p.pct,p.total?`${AR(p.ok)} من ${AR(p.total)}`:"ابدأ يومك"),
    h("div",{class:"grow"},h("div",{class:"daysw"},h("button",{class:"icon",disabled:dayOff<=-6,"aria-label":"اليوم اللي قبله",onclick:()=>{dayOff--;render()}},"›"),h("span",{},dayOff===0?"النهاردة":dayOff===-1?"امبارح":DAYS[now.getDay()]),h("button",{class:"icon",disabled:dayOff>=0,"aria-label":"اليوم اللي بعده",onclick:()=>{dayOff++;render()}},"‹")),h("div",{class:"mut"},DAYS[now.getDay()]+" • "+dm(now)),h("div",{class:"big"},"🔥 "+AR(st)),h("div",{class:"mut"},st?"يوم ورا بعض فوق ٧٠٪":"ابدأ سلسلتك النهاردة"))),
   catBars(L,now),h("div",{class:"stats"},h("div",{class:"stat"},h("b",{},AR(avg)+"٪"),h("span",{},"متوسط الأسبوع")),h("div",{class:"stat"},h("b",{class:balance()<0?"neg":""},fmt(balance())),h("span",{},"رصيدك")),h("div",{class:"stat"},h("b",{},AR(wkFor(now).length)),h("span",{},"تمارين النهاردة"))))];
+ if(!dayOff)out.push(cdCard());
  if(dayOff)out.unshift(h("div",{class:"card",style:"padding:10px 14px;border-color:rgba(255,181,71,.4);background:rgba(255,181,71,.08)"},h("div",{class:"row",style:"justify-content:space-between"},h("span",{style:"font-weight:700;font-size:13px"},"✏️ بتعدّل يوم "+DAYS[now.getDay()]+" "+dm(now)),h("button",{class:"btn sm",onclick:()=>{dayOff=0;render()}},"ارجع للنهاردة"))));
  const cups=h("div",{class:"cups"},Array.from({length:wg},(_,i)=>h("button",{class:"cup"+(i<wc?" on":""),"aria-label":"كوباية "+(i+1),onclick:()=>{S.water[ymd(now)]=i<wc&&i===wc-1?i:i+1;save();buzz();if(S.water[ymd(now)]===wg)toast("💧 خلصت مياه اليوم!");render()}},"💧")));
  const ms=mealsFor(now);
@@ -341,6 +348,27 @@ function calSection(){const today=new Date();
   S.payday?calBtn("💰 معاد الراتب ("+fd(S.payday)+")",gcal({title:"💰 الراتب",details:"سجّله في روتيني ← الرصيد ← أضفت",date:new Date(S.payday+"T12:00:00"),allDay:true})):null,
   h("label",{class:"f"},"🏋️ معاد التمرين — الساعة"),gt,
   gymDays.length?h("div",{},...gymDays.map(i=>calBtn("🏋️ "+DAYS[i]+" ("+AR((S.workouts[i]||[]).length)+" تمرين) كل أسبوع",gymCal(i)))):h("div",{class:"mut",style:"margin-top:6px"},"ضيف تمارين في تبويب التمارين وهتظهرلك أيامها هنا"))}
+
+// ---------- countdowns ----------
+const CD_ICONS=["🎯","🌙","✈️","🏆","🎂","💍","📚","💪","💰","🏠"];
+function cdParts(t){const ms=Math.max(0,t-Date.now()),d=Math.floor(ms/864e5),hh=Math.floor(ms%864e5/36e5),mm=Math.floor(ms%36e5/6e4),ss=Math.floor(ms%6e4/1e3);return{d,hh,mm,ss,done:ms<=0}}
+function tickCD(){document.querySelectorAll("[data-cd]").forEach(el=>{const p=cdParts(+el.dataset.cd),q=k=>el.querySelector("."+k);
+ if(p.done){el.innerHTML="";el.append(h("div",{class:"cdone"},"🎉 وصلت!"));delete el.dataset.cd;return}
+ q("cd-d").textContent=AR(p.d);q("cd-h").textContent=AR(pad(p.hh));q("cd-m").textContent=AR(pad(p.mm));q("cd-s").textContent=AR(pad(p.ss))})}
+function cdCard(){const list=S.countdowns.slice().sort((a,b)=>a.date<b.date?-1:1);
+ const nm=h("input",{placeholder:"اسم المناسبة… مثلاً: رمضان، الإجازة"}),dt=h("input",{type:"date"}),tm=h("input",{type:"time",value:"00:00"});let ic="🎯";
+ const icons=h("div",{class:"chips",style:"margin-top:8px"},CD_ICONS.map(x=>h("button",{class:"chip"+(x===ic?" on":""),onclick:e=>{ic=x;icons.querySelectorAll(".chip").forEach(c=>c.classList.remove("on"));e.target.classList.add("on")}},x)));
+ const add=()=>{const n=nm.value.trim();if(!n)return toast("اكتب اسم المناسبة");if(!dt.value)return toast("اختار التاريخ");const t=new Date(dt.value+"T"+(tm.value||"00:00")+":00").getTime();if(t<=Date.now())return toast("اختار تاريخ جاي");S.countdowns.push({id:"c"+Date.now(),name:n,date:t,created:Date.now(),icon:ic});save();toast("⏳ العدّاد اشتغل");cdOpen=false;render()};
+ const items=list.map(c=>{const p=cdParts(c.date),tot=c.date-c.created,pct=tot>0?Math.min(100,Math.max(0,(Date.now()-c.created)/tot*100)):100,dd=new Date(c.date);
+  return h("div",{class:"cd"},h("div",{class:"row",style:"justify-content:space-between"},h("b",{style:"font-size:15px"},c.icon+" "+c.name),h("div",{class:"row",style:"gap:2px"},
+    h("a",{class:"icon",href:gcal({title:c.icon+" "+c.name,details:"عدّاد من روتيني",date:dd,allDay:true}),target:"_blank",rel:"noopener","aria-label":"أضف للكاليندر",style:"text-decoration:none"},"📅"),
+    h("button",{class:"icon","aria-label":"مسح",onclick:()=>{modal={delcd:c.id};render()}},"🗑"))),
+   p.done?h("div",{class:"cdone"},"🎉 وصلت!"):h("div",{class:"cdt","data-cd":c.date},...[["cd-d",AR(p.d),"يوم"],["cd-h",AR(pad(p.hh)),"ساعة"],["cd-m",AR(pad(p.mm)),"دقيقة"],["cd-s",AR(pad(p.ss)),"ثانية"]].map(([k,v,l])=>h("div",{},h("b",{class:k},v),h("span",{},l)))),
+   h("div",{class:"bar"},h("i",{style:"width:"+pct+"%"})),h("div",{class:"mut",style:"margin-top:4px;font-size:11px"},DAYS[dd.getDay()]+" "+dm(dd)+" • عدّى "+AR(Math.round(pct))+"٪ من الوقت"))});
+ return card("⏳ العدّادات",list.length?AR(list.length)+" عدّاد":"",...items,
+  cdOpen?h("div",{style:"margin-top:10px"},nm,icons,h("div",{class:"row",style:"margin-top:8px"},dt,tm),h("div",{class:"row",style:"margin-top:10px"},h("button",{class:"btn grow",onclick:add},"ابدأ العدّاد"),h("button",{class:"btn ghost",onclick:()=>{cdOpen=false;render()}},"إلغاء")))
+  :h("button",{class:"btn ghost",style:"width:100%;margin-top:10px",onclick:()=>{cdOpen=true;render()}},"＋ عدّاد جديد"))}
+let cdOpen=false;
 
 // ---------- history ----------
 function itemName(g,k,d){const L=S.log[ymd(d)];if(L&&L.n&&L.n[g+":"+k])return L.n[g+":"+k];
@@ -440,6 +468,8 @@ function renderModal(){document.querySelector(".modal")?.remove();if(!modal)retu
    h("button",{class:"btn ghost",style:"background:transparent;border:0",onclick:close},"قفل"))}
  else if(modal==="wipe"){sheet=h("div",{class:"sheet"},h("h3",{},"تمسح كل بياناتك؟"),h("div",{class:"mut"},"الأكل والتمارين والعادات والفلوس والهيستوري كلهم هيتمسحوا ومش هيرجعوا. خد نسخة احتياطية الأول."),
    h("button",{class:"btn no",onclick:()=>{S=norm({});save();modal=null;dayOff=0;toast("اتمسح كل حاجة");render()}},"أيوه امسح"),h("button",{class:"btn ghost",onclick:close},"إلغاء"))}
+ else if(modal.delcd){const c=S.countdowns.find(x=>x.id===modal.delcd);sheet=h("div",{class:"sheet"},h("h3",{},"تمسح عدّاد «"+(c?c.name:"")+"»؟"),
+   h("button",{class:"btn no",onclick:()=>{S.countdowns=S.countdowns.filter(x=>x.id!==modal.delcd);save();modal=null;toast("اتمسح");render()}},"امسح"),h("button",{class:"btn ghost",onclick:close},"إلغاء"))}
  else if(modal.del){sheet=h("div",{class:"sheet"},h("h3",{},"تمسح الأسبوع ده من الهيستوري؟"),h("div",{class:"mut"},"المسح نهائي ومش هيرجع."),
    h("button",{class:"btn no",onclick:()=>{S.weeks=S.weeks.filter(w=>w.id!==modal.del);save();modal=null;toast("اتمسح");render()}},"امسح"),h("button",{class:"btn ghost",onclick:close},"إلغاء"))}
  const m=h("div",{class:"modal",onclick:e=>{if(e.target===m)close()}},sheet);document.body.append(m)}
@@ -546,7 +576,7 @@ function render(){
 let qi=Math.floor(Math.random()*QUOTES.length);
 function setQ(q){$("q").textContent=q[0];$("qa").textContent=q[1]}
 function showQuote(){const p=$("q"),a=$("qa");p.classList.add("out");a.style.opacity=0;setTimeout(()=>{qi=(qi+1)%QUOTES.length;setQ(QUOTES[qi]);p.classList.remove("out");a.style.opacity=1},450)}
-S=norm(load());render();$("sos").onclick=openSOS;$("gear").onclick=()=>{modal="settings";render()};setQ(QUOTES[qi]);setInterval(showQuote,9000);
+S=norm(load());render();$("sos").onclick=openSOS;$("gear").onclick=()=>{modal="settings";render()};setQ(QUOTES[qi]);setInterval(showQuote,9000);setInterval(tickCD,1000);
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if("serviceWorker"in navigator){addEventListener("load",()=>{navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{r.update();setInterval(()=>r.update(),36e5)}).catch(()=>{});let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had)location.reload();had=true})})}
 </script>
