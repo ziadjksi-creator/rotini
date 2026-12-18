@@ -136,7 +136,7 @@ input.rng::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;b
 <button class="sos" id="sos" aria-label="طوارئ">🚨 طوارئ</button>
 <script>
 "use strict";
-const VERSION="v12";
+const VERSION="v13";
 const MEALS=[["b","فطار","🍳"],["l","غدا","🍛"],["d","عشا","🥗"],["s","سناك","🍎"]];
 const SHORT=["أحد","اتنين","تلات","أربع","خميس","جمعة","سبت"];
 const DAYS=["الأحد","الاتنين","التلات","الأربع","الخميس","الجمعة","السبت"];
@@ -181,7 +181,7 @@ const txt=(x,y,t,a={})=>{const e=sv("text",Object.assign({x,y,fill:"#8b93b0","fo
 function grad(id,c1,c2,vert){return sv("linearGradient",{id,x1:0,y1:0,x2:vert?0:1,y2:vert?1:0},sv("stop",{offset:"0%","stop-color":c1}),sv("stop",{offset:"100%","stop-color":c2}))}
 
 // ---------- storage ----------
-function norm(o){o=Object.assign({meals:{},habits:[],log:{},txs:[],payday:"",workouts:{},weeks:[],weekStart:"",urges:[],water:{},waterGoal:8,weights:[],v:1},o||{});for(const k in o.log){o.log[k]=Object.assign({m:{},h:{},w:{},n:{}},o.log[k])}return o}
+function norm(o){o=Object.assign({meals:{},habits:[],log:{},txs:[],payday:"",workouts:{},weeks:[],weekStart:"",urges:[],water:{},waterGoal:8,weights:[],remindTime:"22:00",gymTime:"18:00",v:1},o||{});for(const k in o.log){o.log[k]=Object.assign({m:{},h:{},w:{},n:{}},o.log[k])}return o}
 function load(){try{const t=localStorage.getItem("rotini");return t?JSON.parse(t):null}catch(e){return null}}
 function save(){try{localStorage.setItem("rotini",JSON.stringify(S))}catch(e){}}
 function toast(t){const e=$("toast");e.textContent=t;e.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("show"),1800)}
@@ -281,7 +281,7 @@ function viewGym(){
  const nm=h("input",{placeholder:"اسم التمرين"}),st=h("input",{type:"number",inputmode:"numeric",placeholder:"مجموعات"}),rp=h("input",{type:"number",inputmode:"numeric",placeholder:"عدّات"}),nt=h("input",{placeholder:"ملاحظة (وزن/مدة)"});
  const add=()=>{const n=nm.value.trim();if(!n)return toast("اكتب اسم التمرين");list.push({id:"w"+Date.now(),name:n,sets:+st.value||0,reps:+rp.value||0,note:nt.value.trim()});save();toast("اتضاف 💪");render()};
  return [h("div",{class:"card"},dayChips(gymDay,i=>{gymDay=i;render()})),
-  card("تمارين "+DAYS[gymDay],list.length?AR(list.length)+" تمرين":"يوم راحة",
+  card("تمارين "+DAYS[gymDay],list.length?AR(list.length)+" تمرين":"يوم راحة",list.length?calBtn("📅 أضف تمارين "+DAYS[gymDay]+" للكاليندر (كل أسبوع "+(S.gymTime||"18:00")+")",gymCal(gymDay)):null,
    list.length?list.map((w,i)=>h("div",{class:"item"},h("div",{class:"dot"},AR(i+1)),h("div",{class:"grow"},h("b",{},w.name),h("small",{},exDesc(w))),h("button",{class:"icon","aria-label":"مسح",onclick:()=>{S.workouts[gymDay]=list.filter(x=>x.id!==w.id);save();render()}},"🗑"))):h("div",{class:"empty"},"مفيش تمارين لليوم ده لسه")),
   card("＋ ضيف تمرين","",h("div",{class:"chips",style:"margin-bottom:10px"},QUICK_EX.map(n=>h("button",{class:"chip",onclick:()=>{nm.value=n;nm.focus()}},n))),
    nm,h("div",{class:"row",style:"margin-top:8px"},st,rp),h("div",{style:"margin-top:8px"},nt),
@@ -317,6 +317,30 @@ function viewProg0(){
   card("🧠 تحليل الرغبات","آخر ٣٠ يوم",urgeInsights()),
   weightCard(),
   card("📈 منحنى التزامك","٣٠ يوم",curve(pts,{unit:"٪",c1:"#22d3a6",c2:"#22d3ee"}))]}
+
+// ---------- calendar ----------
+const BYDAY=["SU","MO","TU","WE","TH","FR","SA"];
+function gcal({title,details="",date,time,mins=15,rrule="",allDay=false}){
+ const f=d=>d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate());let dates;
+ if(allDay){const e=new Date(date);e.setDate(e.getDate()+1);dates=f(date)+"/"+f(e)}
+ else{const[hh,mm]=time.split(":").map(Number),st=new Date(date);st.setHours(hh,mm,0,0);const en=new Date(st.getTime()+mins*6e4),t=d=>f(d)+"T"+pad(d.getHours())+pad(d.getMinutes())+"00";dates=t(st)+"/"+t(en)}
+ const q=new URLSearchParams({action:"TEMPLATE",text:title,details,dates,ctz:Intl.DateTimeFormat().resolvedOptions().timeZone||"Asia/Riyadh"});if(rrule)q.set("recur","RRULE:"+rrule);
+ return"https://calendar.google.com/calendar/render?"+q.toString()}
+const calBtn=(label,url,cls="btn ghost")=>h("a",{class:cls,href:url,target:"_blank",rel:"noopener",style:"display:block;text-align:center;text-decoration:none;margin-top:8px"},label);
+function nextDow(dw){const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+((dw-d.getDay()+7)%7));return d}
+function gymCal(i){const list=S.workouts[i]||[];return gcal({title:"🏋️ تمرين "+DAYS[i]+" — روتيني",details:list.map(w=>"• "+w.name+" "+exDesc(w)).join("\n")+"\n\nعلّم عليهم في روتيني بعد ما تخلّص",date:nextDow(i),time:S.gymTime||"18:00",mins:60,rrule:"FREQ=WEEKLY;BYDAY="+BYDAY[i]})}
+function calSection(){const today=new Date();
+ const rt=h("input",{type:"time",value:S.remindTime||"22:00",onchange:e=>{S.remindTime=e.target.value;save();render()}}),gt=h("input",{type:"time",value:S.gymTime||"18:00",onchange:e=>{S.gymTime=e.target.value;save();render()}});
+ const gymDays=[0,1,2,3,4,5,6].filter(i=>(S.workouts[i]||[]).length);
+ return h("div",{},h("label",{class:"f"},"📅 الربط مع الكاليندر"),h("div",{class:"mut"},"كل زرار بيفتح Google Calendar بالمعاد جاهز ومتكرر… اضغط «حفظ» هناك بس."),
+  h("label",{class:"f"},"🔔 تذكير يومي أسجّل يومي — الساعة"),rt,
+  calBtn("🔔 أضف تذكير يومي",gcal({title:"✅ سجّل يومك في روتيني",details:"افتح روتيني وعلّم على أكلك وتمارينك وعاداتك",date:today,time:S.remindTime||"22:00",mins:10,rrule:"FREQ=DAILY"}),"btn"),
+  calBtn("💧 تذكير مية الضهر (كل يوم ١م)",gcal({title:"💧 اشرب مية — روتيني",details:"اشرب كوبايتين وعلّمهم في روتيني",date:today,time:"13:00",mins:5,rrule:"FREQ=DAILY"})),
+  calBtn("💧 تذكير مية العصر (كل يوم ٥م)",gcal({title:"💧 اشرب مية — روتيني",details:"اشرب كوبايتين وعلّمهم في روتيني",date:today,time:"17:00",mins:5,rrule:"FREQ=DAILY"})),
+  calBtn("🏁 تذكير أقفل الأسبوع (كل جمعة ٩م)",gcal({title:"🏁 اقفل أسبوعك في روتيني",details:"راجع أسبوعك ودوس «إنهي الأسبوع»",date:nextDow(5),time:"21:00",mins:15,rrule:"FREQ=WEEKLY;BYDAY=FR"})),
+  S.payday?calBtn("💰 معاد الراتب ("+fd(S.payday)+")",gcal({title:"💰 الراتب",details:"سجّله في روتيني ← الرصيد ← أضفت",date:new Date(S.payday+"T12:00:00"),allDay:true})):null,
+  h("label",{class:"f"},"🏋️ معاد التمرين — الساعة"),gt,
+  gymDays.length?h("div",{},...gymDays.map(i=>calBtn("🏋️ "+DAYS[i]+" ("+AR((S.workouts[i]||[]).length)+" تمرين) كل أسبوع",gymCal(i)))):h("div",{class:"mut",style:"margin-top:6px"},"ضيف تمارين في تبويب التمارين وهتظهرلك أيامها هنا"))}
 
 // ---------- history ----------
 function itemName(g,k,d){const L=S.log[ymd(d)];if(L&&L.n&&L.n[g+":"+k])return L.n[g+":"+k];
@@ -406,7 +430,7 @@ function renderModal(){document.querySelector(".modal")?.remove();if(!modal)retu
    h("div",{class:"mut",style:"margin-top:6px"},"الملخص هيتحفظ في الهيستوري ويبدأ أسبوع جديد من بكرة."),
    h("button",{class:"btn",onclick:()=>finishWeek(false)},"احفظ وكمّل بنفس الخطة"),h("button",{class:"btn ghost",onclick:()=>finishWeek(true)},"احفظ وامسح خطة الأكل والتمارين"),h("button",{class:"btn ghost",style:"background:transparent;border:0",onclick:close},"إلغاء"))}
  else if(modal==="settings"){const ta=h("textarea",{class:"ta",placeholder:"الصق نسخة البيانات هنا…"});
-  sheet=h("div",{class:"sheet",style:"max-height:88vh;overflow-y:auto"},h("h3",{},"⚙️ الإعدادات"),
+  sheet=h("div",{class:"sheet",style:"max-height:88vh;overflow-y:auto"},h("h3",{},"⚙️ الإعدادات"),calSection(),
    h("label",{class:"f"},"💧 هدف المية (كوبايات في اليوم)"),h("input",{type:"number",inputmode:"numeric",value:S.waterGoal||8,onchange:e=>{const v=Math.max(1,Math.min(20,+e.target.value||8));S.waterGoal=v;save()}}),
    h("label",{class:"f"},"💾 نسخة احتياطية"),h("div",{class:"mut"},"بياناتك محفوظة على الموبايل بس. انسخها واحفظها في واتساب أو نوتس عشان لو غيرت الموبايل أو مسحت البرنامج."),
    h("button",{class:"btn",onclick:async()=>{const t=JSON.stringify(S);try{await navigator.clipboard.writeText(t);toast("📋 اتنسخت… الصقها في مكان آمن")}catch(e){ta.value=t;ta.select();toast("انسخ النص اللي ظهر تحت")}}},"📋 انسخ كل بياناتي"),
