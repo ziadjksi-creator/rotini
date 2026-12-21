@@ -140,6 +140,9 @@ svg.ico{display:block;width:auto;height:auto;flex:0 0 auto}
 nav button.on{background:linear-gradient(135deg,#8b5cf6,#ec4899 55%,#f97316);box-shadow:0 8px 22px rgba(236,72,153,.4)}
 .btn{background:linear-gradient(135deg,#8b5cf6,#6366f1 45%,#06b6d4)}
 .brand{background:linear-gradient(135deg,#a78bfa,#f472b6 50%,#fb923c);-webkit-background-clip:text;background-clip:text}
+.uptimer{background:linear-gradient(135deg,rgba(52,211,153,.14),rgba(6,182,212,.08));border:1px solid rgba(52,211,153,.3);border-radius:18px;padding:12px;margin-bottom:4px}
+.cdt.up b{background:linear-gradient(135deg,#34d399,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:28px}
+.tk{animation:tk .5s ease}@keyframes tk{0%{transform:scale(1.25);opacity:.6}100%{transform:none;opacity:1}}
 .pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--card2);color:var(--mut)}
 </style>
 </head>
@@ -152,7 +155,7 @@ nav button.on{background:linear-gradient(135deg,#8b5cf6,#ec4899 55%,#f97316);box
 <button class="sos" id="sos" aria-label="طوارئ"><span id="sosi"></span>طوارئ</button>
 <script>
 "use strict";
-const VERSION="v17";
+const VERSION="v18";
 const MEALS=[["b","فطار","🍳"],["l","غدا","🍛"],["d","عشا","🥗"],["s","سناك","🍎"]];
 const SHORT=["أحد","اتنين","تلات","أربع","خميس","جمعة","سبت"];
 const DAYS=["الأحد","الاتنين","التلات","الأربع","الخميس","الجمعة","السبت"];
@@ -201,7 +204,7 @@ function streak(){let s=0;const d=new Date();for(let i=0;i<500;i++){const sc=sco
 const balance=()=>S.txs.reduce((a,t)=>a+t.amt,0);
 const fmt=n=>AR((Math.round(n*100)/100).toLocaleString("en-US"));
 function lastDays(n){const a=[];for(let i=n-1;i>=0;i--){const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-i);a.push(d)}return a}
-function setCheck(g,k,v,name){const L=dayLog(curKey());if(name)L.n[g+":"+k]=name;if(L[g][k]===v)delete L[g][k];else L[g][k]=v;save();buzz();const p=todayPct();if(v&&p.total&&p.ok===p.total){toast(dayOff?"✅ اليوم ده بقى 100%":"🎉 قفلت يومك 100%!");confetti()}render()}
+function setCheck(g,k,v,name){const L=dayLog(curKey());if(name)L.n[g+":"+k]=name;if(L[g][k]===v)delete L[g][k];else L[g][k]=v;if(g==="h"){const x=S.habits.find(y=>y.id===k);if(x){if(L.h[k]===false&&!dayOff)x.slipTs=Date.now();else if(x.slipTs&&ymd(new Date(x.slipTs))===curKey())delete x.slipTs}}save();buzz();const p=todayPct();if(v&&p.total&&p.ok===p.total){toast(dayOff?"✅ اليوم ده بقى 100%":"🎉 قفلت يومك 100%!");confetti()}render()}
 
 // ---------- charts ----------
 function ring(pct,sub){const id="rg"+(gid++),r=54,c=2*Math.PI*r;return sv("svg",{viewBox:"0 0 140 140",style:"width:132px;flex:0 0 132px"},
@@ -266,7 +269,7 @@ function viewToday(){
  const addH=()=>{const v=inp.value.trim();if(!v)return;S.habits.push({id:"h"+Date.now(),name:v});save();toast("اتضافت ✅");render()};
  inp.addEventListener("keydown",e=>{if(e.key==="Enter")addH()});
  out.push(card("🎯 عاداتي",S.habits.length?AR(S.habits.filter(x=>hv(x.id,now)===true).length)+"/"+AR(S.habits.length):"",
-  ...S.habits.map(x=>h("div",{class:"item"},dot("🚫"),h("div",{class:"grow",style:"cursor:pointer",onclick:()=>{progView="hab";go("prog")}},h("b",{},x.name),h("small",{},L.h[x.id]===undefined?"✓ محسوب تمام تلقائي • دوس ✕ لو وقعت":cleanDays(x.id)?"🔥 "+AR(cleanDays(x.id))+" يوم من غيرها • شوف التراك ←":"شوف التراك ←")),seg(L.h[x.id],v=>setCheck("h",x.id,v,x.name)),h("button",{class:"icon","aria-label":"مسح",onclick:()=>{S.habits=S.habits.filter(y=>y.id!==x.id);save();render()}},ic("trash-2",18)))),
+  ...S.habits.map(x=>h("div",{class:"item"},dot("🚫"),h("div",{class:"grow",style:"cursor:pointer",onclick:()=>{progView="hab";go("prog")}},h("b",{},x.name),h("small",{},L.h[x.id]===false?"وقعت النهاردة • العداد اتصفّر":(()=>{const u=upParts(hFrom(x.id));return"⏱️ "+(u.d?AR(u.d)+" يوم و"+AR(u.hh)+" ساعة":u.hh?AR(u.hh)+" ساعة و"+AR(u.mm)+" دقيقة":AR(u.mm)+" دقيقة")+" من غيرها • دوس ✕ لو وقعت"})())),seg(L.h[x.id],v=>setCheck("h",x.id,v,x.name)),h("button",{class:"icon","aria-label":"مسح",onclick:()=>{S.habits=S.habits.filter(y=>y.id!==x.id);save();render()}},ic("trash-2",18)))),
   h("div",{class:"row",style:"margin-top:10px"},inp,h("button",{class:"btn",onclick:addH},"＋"))));
  out.push(card("🧠 المراجعة الذكية","",h("div",{class:"ai"},aiText||"اضغط وهحلّلك أسبوعك: الأكل والتمارين والعادات والفلوس."),h("div",{class:"row",style:"margin-top:12px"},h("button",{class:"btn grow",onclick:review},"راجع أسبوعي"),h("button",{class:"btn ghost grow",onclick:()=>{modal="finish";render()}},"🏁 إنهي الأسبوع"))));
  return out}
@@ -351,7 +354,7 @@ function calSection(){const today=new Date();
 // ---------- countdowns ----------
 const CD_ICONS=["🎯","🌙","✈️","🏆","🎂","💍","📚","💪","💰","🏠"];
 function cdParts(t){const ms=Math.max(0,t-Date.now()),d=Math.floor(ms/864e5),hh=Math.floor(ms%864e5/36e5),mm=Math.floor(ms%36e5/6e4),ss=Math.floor(ms%6e4/1e3);return{d,hh,mm,ss,done:ms<=0}}
-function tickCD(){document.querySelectorAll("[data-cd]").forEach(el=>{const p=cdParts(+el.dataset.cd),q=k=>el.querySelector("."+k);
+function tickCD(){document.querySelectorAll("[data-up]").forEach(el=>{const p=upParts(+el.dataset.up),q=k=>el.querySelector("."+k);q("cd-d").textContent=AR(p.d);q("cd-h").textContent=AR(pad(p.hh));q("cd-m").textContent=AR(pad(p.mm));const s=q("cd-s");s.textContent=AR(pad(p.ss));s.classList.remove("tk");void s.offsetWidth;s.classList.add("tk")});document.querySelectorAll("[data-cd]").forEach(el=>{const p=cdParts(+el.dataset.cd),q=k=>el.querySelector("."+k);
  if(p.done){el.innerHTML="";el.append(h("div",{class:"cdone"},"🎉 وصلت!"));delete el.dataset.cd;return}
  q("cd-d").textContent=AR(p.d);q("cd-h").textContent=AR(pad(p.hh));q("cd-m").textContent=AR(pad(p.mm));q("cd-s").textContent=AR(pad(p.ss))})}
 function cdCard(){const list=S.countdowns.slice().sort((a,b)=>a.date<b.date?-1:1);
@@ -423,7 +426,8 @@ function viewHabits(){if(!S.habits.length)return[h("div",{class:"card empty"},"�
   const won=S.urges.filter(u=>u.hid===x.id&&u.res==="won"&&ymd(new Date(u.ts))>=(x.start||"")).length,saved=(x.cost||0)*st.cur;
   const cost=h("input",{type:"number",inputmode:"decimal",value:x.cost||"",placeholder:"بتصرف عليها كام في اليوم؟ (اختياري)",onchange:e=>{x.cost=parseFloat(e.target.value)||0;save();render()}});
   return h("div",{class:"card"},h("div",{class:"ttl"},h("h2",{},"🎯 "+x.name),h("span",{class:"tag"},st.n30?AR(st.rate)+"٪ نجاح (٣٠ يوم)":"")),
-   h("div",{class:"hero",style:"align-items:center"},h("div",{style:"text-align:center;flex:0 0 120px"},h("div",{class:"big",style:"font-size:52px;background:linear-gradient(135deg,#22d3a6,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent"},AR(st.cur)),h("div",{class:"mut"},"يوم من غيرها")),
+   (()=>{const ft=hFrom(x.id),u=upParts(ft);return h("div",{class:"uptimer"},h("div",{class:"mut",style:"text-align:center;font-weight:700"},"⏱️ من غيرها بقالك"),h("div",{class:"cdt up","data-up":ft},...[["cd-d",AR(u.d),"يوم"],["cd-h",AR(pad(u.hh)),"ساعة"],["cd-m",AR(pad(u.mm)),"دقيقة"],["cd-s",AR(pad(u.ss)),"ثانية"]].map(([k,v,l])=>h("div",{},h("b",{class:k},v),h("span",{},l)))),h("div",{class:"mut",style:"text-align:center;font-size:11px"},"🚀 من "+fdt(ft)))})(),
+   h("div",{class:"hero",style:"align-items:center;margin-top:12px"},h("div",{style:"text-align:center;flex:0 0 120px"},h("div",{class:"big",style:"font-size:52px;background:linear-gradient(135deg,#22d3a6,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent"},AR(st.cur)),h("div",{class:"mut"},"يوم كامل")),
     h("div",{class:"grow"},h("div",{class:"mut",style:"font-weight:700"},"🏁 الهدف الجاي: "+AR(next)+" يوم"),h("div",{class:"bar",style:"height:10px"},h("i",{style:"width:"+pct+"%;background:linear-gradient(90deg,#22d3a6,#22d3ee)"})),h("div",{class:"mut",style:"margin-top:4px"},"فاضل "+AR(next-st.cur)+" يوم"))),
    h("div",{class:"stats"},h("div",{class:"stat"},h("b",{},"🏆"+AR(st.best)),h("span",{},"أطول سلسلة")),h("div",{class:"stat"},h("b",{class:"pos"},AR(won)),h("span",{},"🚨 مرة قاومت")),h("div",{class:"stat"},h("b",{},saved?fmt(saved):"—"),h("span",{},"💰 وفّرت"))),
    h("label",{class:"f"},"آخر ٣٥ يوم"),habitStrip(x.id),
@@ -473,7 +477,7 @@ function renderModal(){document.querySelector(".modal")?.remove();if(!modal)retu
   sheet=h("div",{class:"sheet"},h("h3",{},"🔁 تبدأ «"+(x?x.name:"")+"» من الأول؟"),
    h("div",{class:"mut",style:"line-height:1.8"},"العدّاد والسلسلة والخريطة والمنحنى هيرجعوا صفر من النهاردة. الهيستوري القديم مش هيتمسح، وأحسن سجل ليك ("+AR(st.best)+" يوم) هيتحفظ."),
    h("div",{class:"sci",style:"margin-top:10px"},"💙 البداية من جديد مش فشل… كل محاولة بتقرّبك أكتر"),
-   h("button",{class:"btn",onclick:()=>{if(x){x.prevBest=Math.max(x.prevBest||0,st.best);x.resets=(x.resets||0)+1;x.start=todayKey();const L=dayLog(todayKey());delete L.h[x.id];save()}modal=null;toast("💪 بداية جديدة… يلا بينا");render()}},"أيوه، ابدأ من النهاردة"),
+   h("button",{class:"btn",onclick:()=>{if(x){x.prevBest=Math.max(x.prevBest||0,st.best);x.resets=(x.resets||0)+1;x.start=todayKey();x.startTs=Date.now();delete x.slipTs;const L=dayLog(todayKey());delete L.h[x.id];save()}modal=null;toast("💪 بداية جديدة… يلا بينا");render()}},"أيوه، ابدأ من النهاردة"),
    h("button",{class:"btn ghost",onclick:close},"إلغاء"))}
  else if(modal.delcd){const c=S.countdowns.find(x=>x.id===modal.delcd);sheet=h("div",{class:"sheet"},h("h3",{},"تمسح عدّاد «"+(c?c.name:"")+"»؟"),
    h("button",{class:"btn no",onclick:()=>{S.countdowns=S.countdowns.filter(x=>x.id!==modal.delcd);save();modal=null;toast("اتمسح");render()}},"امسح"),h("button",{class:"btn ghost",onclick:close},"إلغاء"))}
@@ -486,7 +490,13 @@ function hBegin(hid){const x=S.habits.find(y=>y.id===hid)||{};if(x.start)return 
 const hStart=hBegin;
 function hv(hid,d){const k=ymd(d);if(k<hBegin(hid)||k>todayKey())return undefined;const L=S.log[k],v=L&&L.h?L.h[hid]:undefined;return v===undefined?true:v}
 function hExp(hid,d){const L=S.log[ymd(d)];return!!(L&&L.h&&L.h[hid]!==undefined)}
-function cleanDays(hid){let n=0;const d=new Date();d.setHours(12,0,0,0);if(hv(hid,d)!==true)d.setDate(d.getDate()-1);for(let i=0;i<1000;i++){if(hv(hid,d)===true){n++;d.setDate(d.getDate()-1)}else break}return n}
+function hFrom(hid){const x=S.habits.find(y=>y.id===hid)||{},idt=parseInt(String(hid).slice(1));
+ let t=x.startTs||(x.start?new Date(x.start+"T00:00:00").getTime():(idt>1e12?idt:new Date(hBegin(hid)+"T00:00:00").getTime()));
+ for(const k in S.log){const L=S.log[k];if(L.h&&L.h[hid]===false&&k>=hBegin(hid)){let e;if(x.slipTs&&ymd(new Date(x.slipTs))===k)e=x.slipTs;else{const d=new Date(k+"T00:00:00");d.setDate(d.getDate()+1);e=Math.min(d.getTime(),Date.now())}t=Math.max(t,e)}}
+ return t}
+function cleanDays(hid){return Math.floor(Math.max(0,Date.now()-hFrom(hid))/864e5)}
+function upParts(t){const ms=Math.max(0,Date.now()-t);return{d:Math.floor(ms/864e5),hh:Math.floor(ms%864e5/36e5),mm:Math.floor(ms%36e5/6e4),ss:Math.floor(ms%6e4/1e3)}}
+const fdt=t=>{const d=new Date(t),hr=d.getHours();return DAYS[d.getDay()]+" "+dm(d)+" • "+AR((hr%12||12)+":"+pad(d.getMinutes()))+(hr<12?" ص":" م")};
 const TRIGS=["😋 جعان","😠 متضايق","🙍 لوحدي","😴 تعبان","😐 زهقان","😰 متوتر","📱 حاجة فكرتني","👥 ناس حواليا"];
 const SURF=["اقعد مرتاح… ولو تقدر غمّض عينك","لاحظ الرغبة فين في جسمك؟ صدرك؟ بقّك؟ إيدك؟","اديها شكل ولون في خيالك… من غير ما تحكم عليها","لاحظ إنها مش ثابتة… بتعلى وبتنزل","إنت مش الرغبة… إنت اللي بيتفرّج عليها","الموجة بتنزل… خليك راكب فوقها لحد الآخر"];
 function openSOS(){if(document.querySelector(".sosp"))return;buzz();
@@ -546,7 +556,7 @@ function openSOS(){if(document.querySelector(".sosp"))return;buzz();
    h("div",{class:"steps"},Array.from({length:N},(_,i)=>h("i",{class:i<=st.step?"on":""}))),
    st.step===0?h("h3",{style:"margin-top:12px"},"استنى… إنت أقوى من اللحظة دي"):null,...B].filter(Boolean))}
  function done(r){S.urges.push({ts:Date.now(),hid:st.hid,res:r,pre:st.pre,post:st.post,trig:st.trig.slice()});
-  if(r==="lost"&&st.hid){const L=dayLog(todayKey());L.h[st.hid]=false;const x=habit();if(x)L.n["h:"+st.hid]=x.name}
+  if(r==="lost"&&st.hid){const L=dayLog(todayKey());L.h[st.hid]=false;const x=habit();if(x){L.n["h:"+st.hid]=x.name;x.slipTs=Date.now()}}
   save();close();if(r==="won"){toast("🏆 كسبت الجولة دي!");confetti()}else toast("💙 عادي… المهم الخطوة اللي جاية")}
  draw();document.body.append(p)}
 function urgeInsights(){const U=S.urges.filter(u=>Date.now()-u.ts<30*864e5);if(!U.length)return h("div",{class:"empty"},"لما تستخدم زرار الطوارئ، هنا هيظهر تحليل رغباتك: إيه بيحرّكها وإمتى بتيجي.");
